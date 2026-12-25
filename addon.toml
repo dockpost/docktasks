@@ -1,5 +1,5 @@
 id          = "dockpost.tasks"
-version     = "0.1.0"
+version     = "0.2.0"
 key         = "RWRtZuvlVrvlvGNoqGd7gfbGBwNwriiML3CuRaXeGEVFcNRLtU1bTzUP"
 provides    = ["tasks.view"]
 requires    = ["tasks.store ^1"]
