@@ -14,6 +14,8 @@
   /** New tasks the server has yet to confirm; those `saved` under an ID go once the real ones are loaded. */
   let adding: (Task & { saved?: string })[] = $state([]);
   let added = 0;
+  /** The IDs of deleted tasks the server has yet to confirm. */
+  let removing: string[] = $state([]);
   let selection = $state<Selection>({ kind: "today" });
   let withDone = $state(false);
   let current: string | null = $state(null);
@@ -27,7 +29,8 @@
   let today = $state(isoDate(new Date()));
 
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const visible = $derived(shown([...tasks, ...adding.filter((a) => !tasks.some((task) => task.id === a.saved))], selection, today, withDone && selection.kind === "list"));
+  const kept = $derived(tasks.filter((task) => !removing.includes(task.id)));
+  const visible = $derived(shown([...kept, ...adding.filter((a) => !tasks.some((task) => task.id === a.saved))], selection, today, withDone && selection.kind === "list"));
   const isAdding = (task: Task) => adding.some((a) => a.id === task.id);
   const heading = $derived(
     selection.kind === "today"
@@ -66,10 +69,11 @@
         task: { title: next.title, notes: next.notes, due: next.due, done: next.done, important: next.important, timeZone },
       });
       if (change.done) notify(t("toast.done"));
+      await load();
     } catch (e) {
+      await load();
       error = errorMessage(e);
     }
-    await load();
   }
 
   async function add(submit: SubmitEvent) {
@@ -129,13 +133,18 @@
     const { task } = editing;
     editing = null;
     if (!task) return;
+    // Gone at once; it comes back if the server refuses.
+    removing.push(task.id);
     try {
       await dockpost.tasks.remove({ account: task.account, id: task.id });
       notify(t("toast.removed"));
+      await load();
     } catch (e) {
+      await load();
       error = errorMessage(e);
+    } finally {
+      removing = removing.filter((id) => id !== task.id);
     }
-    await load();
   }
 
   async function toggleDone() {
@@ -245,14 +254,14 @@
   <aside aria-label={t("lists")}>
     <button class="entry" class:active={selection.kind === "today"} onclick={() => (selection = { kind: "today" })}>
       {t("today")}
-      <span class="count">{shown(tasks, { kind: "today" }, today, false).length || ""}</span>
+      <span class="count">{shown(kept, { kind: "today" }, today, false).length || ""}</span>
     </button>
     <h2>{t("lists")}</h2>
     {#if loaded && lists.length === 0}<p class="muted">{t("noLists")}</p>{/if}
     {#each lists as list (list.account + "\n" + list.id)}
       <button class="entry" class:active={isSelected(list)} onclick={() => (selection = { kind: "list", account: list.account, id: list.id })}>
         <span class="name">{list.name}</span>
-        <span class="count">{shown(tasks, { kind: "list", account: list.account, id: list.id }, today, false).length || ""}</span>
+        <span class="count">{shown(kept, { kind: "list", account: list.account, id: list.id }, today, false).length || ""}</span>
       </button>
     {/each}
   </aside>
