@@ -10,6 +10,10 @@
 
   let lists: TaskList[] = $state([]);
   let tasks: Task[] = $state([]);
+  let loaded = $state(false);
+  /** New tasks the server has yet to confirm; those `saved` under an ID go once the real ones are loaded. */
+  let adding: (Task & { saved?: string })[] = $state([]);
+  let added = 0;
   let selection = $state<Selection>({ kind: "today" });
   let withDone = $state(false);
   let current: string | null = $state(null);
@@ -23,7 +27,8 @@
   let today = $state(isoDate(new Date()));
 
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const visible = $derived(shown(tasks, selection, today, withDone && selection.kind === "list"));
+  const visible = $derived(shown([...tasks, ...adding.filter((a) => !tasks.some((task) => task.id === a.saved))], selection, today, withDone && selection.kind === "list"));
+  const isAdding = (task: Task) => adding.some((a) => a.id === task.id);
   const heading = $derived(
     selection.kind === "today"
       ? t("today")
@@ -33,8 +38,11 @@
 
   async function load() {
     try {
+      const saved = adding.filter((a) => a.saved).map((a) => a.id);
       lists = await dockpost.tasks.lists();
       tasks = await dockpost.tasks.tasks({ includeDone: withDone });
+      adding = adding.filter((a) => !saved.includes(a.id));
+      loaded = true;
       error = null;
     } catch (e) {
       error = errorMessage(e);
@@ -70,13 +78,24 @@
     const list = targetList(selection, lists);
     if (!title || !list) return;
     newTitle = "";
+    if (!(await create(list, { title, notes: "", due: selection.kind === "today" ? today : null, important: false }))) newTitle ||= title;
+  }
+
+  /** Shows a new task at once and creates it; false if the server refused. */
+  async function create(list: TaskList, task: Pick<Task, "title" | "notes" | "due" | "important">): Promise<boolean> {
+    const id = `adding-${++added}`;
+    adding.push({ ...task, id, account: list.account, list: list.id, done: false });
+    let failed: string | null = null;
     try {
-      const due = selection.kind === "today" ? today : null;
-      await dockpost.tasks.create({ account: list.account, task: { list: list.id, title, due, timeZone } });
+      const { id: saved } = await dockpost.tasks.create({ account: list.account, task: { ...task, list: list.id, timeZone } });
+      for (const a of adding) if (a.id === id) a.saved = saved;
     } catch (e) {
-      error = errorMessage(e);
+      failed = errorMessage(e);
+      adding = adding.filter((a) => a.id !== id);
     }
     await load();
+    if (failed) error = failed;
+    return !failed;
   }
 
   function edit(task: Task) {
@@ -91,15 +110,7 @@
     editing = null;
     if (task) return save(task, { title: title.trim(), notes, due: due || null, important });
     if (!list) return;
-    try {
-      await dockpost.tasks.create({
-        account: list.account,
-        task: { list: list.id, title: title.trim(), notes, due: due || null, important, timeZone },
-      });
-    } catch (e) {
-      error = errorMessage(e);
-    }
-    await load();
+    await create(list, { title: title.trim(), notes, due: due || null, important });
   }
 
   /** Another view's email becomes a new task here, saved only once the user confirms it. */
@@ -141,7 +152,7 @@
     }
   }
 
-  const selected = () => visible.find((task) => task.id === current);
+  const selected = () => visible.find((task) => task.id === current && !isAdding(task));
 
   const actions: Record<string, { key: string; run: () => unknown }> = {
     new: { key: "N", run: () => input?.focus() },
@@ -237,7 +248,7 @@
       <span class="count">{shown(tasks, { kind: "today" }, today, false).length || ""}</span>
     </button>
     <h2>{t("lists")}</h2>
-    {#if lists.length === 0}<p class="muted">{t("noLists")}</p>{/if}
+    {#if loaded && lists.length === 0}<p class="muted">{t("noLists")}</p>{/if}
     {#each lists as list (list.account + "\n" + list.id)}
       <button class="entry" class:active={isSelected(list)} onclick={() => (selection = { kind: "list", account: list.account, id: list.id })}>
         <span class="name">{list.name}</span>
@@ -263,10 +274,10 @@
         disabled={lists.length === 0}
       />
     </form>
-    {#if visible.length === 0 && lists.length}<p class="muted pad">{t(selection.kind === "today" ? "empty.today" : "empty")}</p>{/if}
+    {#if loaded && visible.length === 0 && lists.length}<p class="muted pad">{t(selection.kind === "today" ? "empty.today" : "empty")}</p>{/if}
     <ul>
       {#each visible as task (task.account + "\n" + task.id)}
-        <li id="t-{task.id}" class:current={current === task.id} class:done={task.done}>
+        <li id="t-{task.id}" class:current={current === task.id} class:done={task.done} inert={isAdding(task)} aria-busy={isAdding(task)}>
           <input
             type="checkbox"
             checked={task.done}
