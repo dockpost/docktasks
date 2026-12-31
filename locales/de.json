@@ -38,5 +38,7 @@
   "error.network": "Netzwerkfehler ({detail})",
   "error.unexpected-response": "Der Server hat unerwartet geantwortet ({detail})",
   "error.unknown-account": "Dieses Konto gibt es nicht mehr",
-  "error.invalid-params": "Nicht angenommen ({detail})"
+  "error.invalid-params": "Nicht angenommen ({detail})",
+  "toast.undo": "Rückgängig",
+  "command.undo": "Aufgaben: Rückgängig"
 }

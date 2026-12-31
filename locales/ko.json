@@ -38,5 +38,7 @@
   "error.network": "네트워크 오류 ({detail})",
   "error.unexpected-response": "서버가 예상치 못한 응답을 보냈습니다 ({detail})",
   "error.unknown-account": "이 계정은 더 이상 존재하지 않습니다",
-  "error.invalid-params": "받아들여지지 않았습니다 ({detail})"
+  "error.invalid-params": "받아들여지지 않았습니다 ({detail})",
+  "toast.undo": "실행 취소",
+  "command.undo": "할 일: 실행 취소"
 }

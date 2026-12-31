@@ -38,5 +38,7 @@
   "error.network": "नेटवर्क त्रुटि ({detail})",
   "error.unexpected-response": "सर्वर ने अनपेक्षित उत्तर भेजा ({detail})",
   "error.unknown-account": "यह खाता अब मौजूद नहीं है",
-  "error.invalid-params": "स्वीकार नहीं किया गया ({detail})"
+  "error.invalid-params": "स्वीकार नहीं किया गया ({detail})",
+  "toast.undo": "पूर्ववत करें",
+  "command.undo": "कार्य: पूर्ववत करें"
 }

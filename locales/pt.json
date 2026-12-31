@@ -38,5 +38,7 @@
   "error.network": "Erro de rede ({detail})",
   "error.unexpected-response": "O servidor enviou uma resposta inesperada ({detail})",
   "error.unknown-account": "Esta conta não existe mais",
-  "error.invalid-params": "Não aceito ({detail})"
+  "error.invalid-params": "Não aceito ({detail})",
+  "toast.undo": "Desfazer",
+  "command.undo": "Tarefas: desfazer"
 }

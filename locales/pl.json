@@ -38,5 +38,7 @@
   "error.network": "Błąd sieci ({detail})",
   "error.unexpected-response": "Serwer przysłał nieoczekiwaną odpowiedź ({detail})",
   "error.unknown-account": "To konto już nie istnieje",
-  "error.invalid-params": "Nie przyjęto ({detail})"
+  "error.invalid-params": "Nie przyjęto ({detail})",
+  "toast.undo": "Cofnij",
+  "command.undo": "Zadania: cofnij"
 }

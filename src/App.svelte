@@ -23,7 +23,7 @@
   let editing: { task: Task | null; list?: TaskList; title: string; notes: string; due: string; important: boolean } | null = $state(null);
   let newTitle = $state("");
   let error: string | null = $state(null);
-  let toast: string | null = $state(null);
+  let toast: { text: string; undo?: () => unknown } | null = $state(null);
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let input: HTMLInputElement | undefined = $state();
   let today = $state(isoDate(new Date()));
@@ -52,25 +52,39 @@
     }
   }
 
-  function notify(text: string) {
-    toast = text;
+  function notify(text: string, undo?: () => unknown) {
+    toast = { text, undo };
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast = null), 4000);
+    toastTimer = setTimeout(() => (toast = null), undo ? 6000 : 4000);
+  }
+
+  function undo() {
+    const action = toast?.undo;
+    toast = null;
+    void action?.();
   }
 
   /** Every change sends the whole task, as the core takes it. */
   async function save(task: Task, change: Partial<Pick<Task, "title" | "notes" | "due" | "done" | "important">>) {
     const next = { ...task, ...change };
     Object.assign(task, change);
-    try {
-      await dockpost.tasks.update({
-        account: task.account,
-        id: task.id,
-        task: { title: next.title, notes: next.notes, due: next.due, done: next.done, important: next.important, timeZone },
+    const saving = dockpost.tasks.update({
+      account: task.account,
+      id: task.id,
+      task: { title: next.title, notes: next.notes, due: next.due, done: next.done, important: next.important, timeZone },
+    });
+    // The server hears of the second change after the first, whatever that one's answer.
+    if (change.done) {
+      notify(t("toast.done"), () => {
+        tasks = [...tasks.filter((other) => other.id !== task.id), { ...next, done: false }];
+        void saving.catch(() => {}).then(() => save(next, { done: false }));
       });
-      if (change.done) notify(t("toast.done"));
+    }
+    try {
+      await saving;
       await load();
     } catch (e) {
+      if (change.done) toast = null;
       await load();
       error = errorMessage(e);
     }
@@ -182,6 +196,7 @@
         if (task) edit(task);
       },
     },
+    undo: { key: "Z", run: undo },
   };
   const keys: Record<string, string> = { ArrowDown: "next", ArrowUp: "previous", Enter: "edit" };
   for (const [id, action] of Object.entries(actions)) keys[action.key.toLowerCase()] = id;
@@ -327,7 +342,14 @@
   {/if}
 </div>
 
-{#if toast}<Toast>{toast}</Toast>{/if}
+{#if toast}
+  <Toast>
+    {toast.text}
+    {#snippet action()}
+      {#if toast?.undo}<Button onclick={undo}>{t("toast.undo")}</Button>{/if}
+    {/snippet}
+  </Toast>
+{/if}
 
 <style>
   .app {

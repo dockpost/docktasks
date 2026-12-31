@@ -38,5 +38,7 @@
   "error.network": "Ошибка сети ({detail})",
   "error.unexpected-response": "Сервер прислал неожиданный ответ ({detail})",
   "error.unknown-account": "Этой учётной записи больше нет",
-  "error.invalid-params": "Не принято ({detail})"
+  "error.invalid-params": "Не принято ({detail})",
+  "toast.undo": "Отменить действие",
+  "command.undo": "Задачи: отменить действие"
 }
