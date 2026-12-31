@@ -38,5 +38,7 @@
   "error.network": "Netwerkfout ({detail})",
   "error.unexpected-response": "De server stuurde een onverwacht antwoord ({detail})",
   "error.unknown-account": "Dit account bestaat niet meer",
-  "error.invalid-params": "Niet geaccepteerd ({detail})"
+  "error.invalid-params": "Niet geaccepteerd ({detail})",
+  "toast.undo": "Ongedaan maken",
+  "command.undo": "Taken: ongedaan maken"
 }

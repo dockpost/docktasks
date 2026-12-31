@@ -38,5 +38,7 @@
   "error.network": "网络错误 ({detail})",
   "error.unexpected-response": "服务器返回了意外的响应 ({detail})",
   "error.unknown-account": "此账户已不存在",
-  "error.invalid-params": "未被接受 ({detail})"
+  "error.invalid-params": "未被接受 ({detail})",
+  "toast.undo": "撤销",
+  "command.undo": "任务：撤销"
 }

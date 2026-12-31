@@ -38,5 +38,7 @@
   "error.network": "ネットワークエラー ({detail})",
   "error.unexpected-response": "サーバーから予期しない応答がありました ({detail})",
   "error.unknown-account": "このアカウントはもう存在しません",
-  "error.invalid-params": "受け付けられませんでした ({detail})"
+  "error.invalid-params": "受け付けられませんでした ({detail})",
+  "toast.undo": "元に戻す",
+  "command.undo": "タスク: 元に戻す"
 }

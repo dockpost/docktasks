@@ -38,5 +38,7 @@
   "error.network": "Erreur réseau ({detail})",
   "error.unexpected-response": "Le serveur a envoyé une réponse inattendue ({detail})",
   "error.unknown-account": "Ce compte n'existe plus",
-  "error.invalid-params": "Non accepté ({detail})"
+  "error.invalid-params": "Non accepté ({detail})",
+  "toast.undo": "Annuler l'action",
+  "command.undo": "Tâches : annuler l'action"
 }
