@@ -2,8 +2,8 @@
 
 The tasks view of [Dockpost](https://github.com/dockpost/dockpost), the open-source,
 add-on based mail client: tasks due today across lists, every list of every account,
-adding, completing, starring and editing tasks (title, notes, due day), keyboard shortcuts
-(N, T, J/K, X, E, Z).
+adding, completing, starring and editing tasks (title, notes, due day), with the due
+day typed the way you write it or picked, and keyboard shortcuts (N, T, J/K, X, E, Z).
 
 It fills Dockpost's `tasks.view` slot as add-on `dockpost.tasks`, and talks to
 Dockpost only through the public [SDK](https://www.npmjs.com/package/@dockpost/sdk) and
