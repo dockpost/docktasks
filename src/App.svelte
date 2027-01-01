@@ -3,8 +3,10 @@
   import { type EmailData, emailNote, type Command, type Dockpost, type Task, type TaskList } from "@dockpost/sdk";
   import { onMount } from "svelte";
 
-  import { errorMessage, lang, t } from "./i18n.svelte";
-  import { dueState, isoDate, type Selection, shown, targetList } from "./tasks";
+  import { isoDate, mentionedDay } from "./days";
+  import DueField from "./DueField.svelte";
+  import { errorMessage, lang, locale, t } from "./i18n.svelte";
+  import { dueState, type Selection, shown, targetList } from "./tasks";
 
   let { dockpost }: { dockpost: Dockpost } = $props();
 
@@ -139,7 +141,7 @@
       error = t("noLists");
       return;
     }
-    editing = { task: null, list, title: email.subject, notes: emailNote(email), due: "", important: false };
+    editing = { task: null, list, title: email.subject, notes: emailNote(email), due: mentionedDay(`${email.subject}\n${email.preview}`, locale(), new Date(email.receivedAt)) ?? "", important: false };
   }
 
   async function remove() {
@@ -207,10 +209,12 @@
       input?.blur();
       return;
     }
-    if (event.ctrlKey || event.metaKey || event.altKey || editing) return;
+    if (event.altKey || editing) return;
     const target = event.target as HTMLElement;
-    if (["INPUT", "TEXTAREA", "BUTTON"].includes(target.tagName)) return;
-    const id = keys[event.key];
+    const inText = target.matches("input:not([type=checkbox]), textarea");
+    const undoing = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === "z";
+    if (undoing ? inText : event.ctrlKey || event.metaKey || inText || target.matches("input, button")) return;
+    const id = undoing ? "undo" : keys[event.key];
     if (!id) return;
     event.preventDefault();
     void actions[id]?.run();
@@ -329,7 +333,19 @@
   {#if editing}
     <form class="edit" onsubmit={saveEdit} aria-label={editing.task?.title ?? t("form.new")}>
       <input class="big" bind:value={editing.title} aria-label={t("form.title")} placeholder={t("form.title")} />
-      <label><span>{t("form.due")}</span><input type="date" bind:value={editing.due} /></label>
+      <div class="field">
+        <span>{t("form.due")}</span>
+        {#key editing.task?.id}<DueField bind:value={editing.due} label={t("form.due")} />{/key}
+      </div>
+      {#if editing.task}
+        {@const { account, list } = editing.task}
+        <div class="field"><span>{t("form.list")}</span><span class="in">{lists.find((l) => l.account === account && l.id === list)?.name ?? ""}</span></div>
+      {:else}
+        <label>
+          <span>{t("form.list")}</span>
+          <select bind:value={editing.list}>{#each lists as list (list.account + "\n" + list.id)}<option value={list}>{list.name}</option>{/each}</select>
+        </label>
+      {/if}
       <label class="check"><input type="checkbox" bind:checked={editing.important} /> {t("form.important")}</label>
       <label class="stack"><span>{t("form.notes")}</span><textarea rows="6" bind:value={editing.notes}></textarea></label>
       <footer>
@@ -434,8 +450,13 @@
   .add {
     padding: 6px 20px 10px;
   }
+  .in {
+    color: var(--ink);
+  }
   input,
+  select,
   textarea {
+    min-width: 0;
     font: inherit;
     color: var(--ink);
     background: var(--surface);
@@ -507,7 +528,7 @@
   .star {
     border: 0;
     background: transparent;
-    color: var(--line);
+    color: var(--muted);
     font-size: 16px;
     cursor: pointer;
   }
@@ -523,16 +544,21 @@
     flex-direction: column;
     gap: 12px;
     background: var(--paper);
+    overflow: hidden auto;
   }
-  .edit label:not(.check) {
+  .edit :is(label:not(.check), .field) {
     display: grid;
-    grid-template-columns: 60px 1fr;
+    grid-template-columns: 60px minmax(0, 1fr);
     align-items: center;
     gap: 8px;
     color: var(--muted);
   }
   .edit label.stack {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .edit :is(.big, select, textarea) {
+    box-sizing: border-box;
+    width: 100%;
   }
   .big {
     font-size: 16px;

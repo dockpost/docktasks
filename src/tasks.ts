@@ -3,21 +3,16 @@ import type { Task, TaskList } from "@dockpost/sdk";
 /** What the main pane shows: the tasks due by today, or one list. */
 export type Selection = { kind: "today" } | { kind: "list"; account: string; id: string };
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** A local date as `2026-12-24`. */
-export function isoDate(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** The tasks a selection shows; done ones only when asked for, after the open ones. */
+/** The tasks a selection shows; done ones only when asked for, after the open ones, and by due day and title. */
 export function shown(tasks: Task[], selection: Selection, today: string, withDone: boolean): Task[] {
   const picked = tasks.filter((task) => {
     if (task.done && !withDone) return false;
     if (selection.kind === "today") return !task.done && task.due !== null && task.due <= today;
     return task.account === selection.account && task.list === selection.id;
   });
-  return picked.sort((a, b) => Number(a.done) - Number(b.done));
+  // As the core sorts what it returns, so that a task just added keeps its place.
+  const place = (t: Task) => `${Number(t.done)}${t.due ?? "~"}\n${t.title}`;
+  return picked.sort((a, b) => (place(a) < place(b) ? -1 : place(a) > place(b) ? 1 : 0));
 }
 
 /** How a due day reads against today. */

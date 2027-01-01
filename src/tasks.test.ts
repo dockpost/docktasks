@@ -24,7 +24,7 @@ const tasks = [
 
 describe("the tasks module's logic", () => {
   it("shows what is due by today across lists, overdue included", () => {
-    expect(shown(tasks, { kind: "today" }, "2026-12-14", true).map((t) => t.id)).toEqual(["rent", "overdue"]);
+    expect(shown(tasks, { kind: "today" }, "2026-12-14", true).map((t) => t.id)).toEqual(["overdue", "rent"]);
   });
 
   it("shows one list, finished tasks last and only when asked for", () => {
